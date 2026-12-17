@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
+import { Route, Routes } from 'react-router-dom'
 import type { Product } from './types'
 import type { ProductsResponse } from './types'
-import ProductList from './components/ProductList'
-import RequestState from './components/RequestState'
-import SearchForm from './components/SearchForm'
+import Navigation from './components/Navigation'
+import CatalogPage from './pages/CatalogPage'
+import FavoritesPage from './pages/FavoritesPage'
+import NotFoundPage from './pages/NotFoundPage'
+import ProductPage from './pages/ProductPage'
 
 const API_URL = 'https://dummyjson.com/products?limit=30'
 
@@ -11,7 +14,7 @@ export default function App() {
   const [products, setProducts] = useState<Product[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [hasError, setHasError] = useState(false)
-  const [query, setQuery] = useState('')
+  const [favoriteIds, setFavoriteIds] = useState<number[]>([])
 
   useEffect(() => {
     async function loadProducts() {
@@ -34,19 +37,30 @@ export default function App() {
     loadProducts()
   }, [])
 
-  const visibleProducts =
-    query === ''
-      ? products
-      : products.filter((product) => product.title.toLowerCase().includes(query.toLowerCase()))
+  function toggleFavorite(id: number) {
+    setFavoriteIds((currentIds) =>
+      currentIds.includes(id) ? currentIds.filter((currentId) => currentId !== id) : [...currentIds, id],
+    )
+  }
+
+  const pageProps = {
+    products,
+    isLoading,
+    hasError,
+    favoriteIds,
+    onToggleFavorite: toggleFavorite,
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
-      <main className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6">
-        <h1 className="text-2xl font-bold">Каталог товаров</h1>
-        <SearchForm onSearch={setQuery} />
-        {isLoading && <RequestState status="loading" />}
-        {!isLoading && hasError && <RequestState status="error" />}
-        {!isLoading && !hasError && <ProductList products={visibleProducts} emptyText="Ничего не найдено" />}
+      <Navigation favoritesCount={favoriteIds.length} />
+      <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
+        <Routes>
+          <Route path="/" element={<CatalogPage {...pageProps} />} />
+          <Route path="/favorites" element={<FavoritesPage {...pageProps} />} />
+          <Route path="/products/:id" element={<ProductPage {...pageProps} />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
       </main>
     </div>
   )
